@@ -45,36 +45,14 @@ cloud AI calls, and no candidate data leaves your machine.
 
 ## Architecture
 
-```
-                          ┌────────────────────────────────────────────┐
-                          │                 PostgreSQL 16               │
-                          │         + pgvector (embeddings)            │
-                          └──────────────────▲─────────────────────────┘
-                                             │ SQLAlchemy 2 / Alembic
-┌───────────────────┐      ┌──────────────────┴──────────────────────────┐
-│  Public (site)    │      │               FastAPI backend               │
-│  /apply /track    │─────▶│  api/routes · services · schemas           │
-│  /reschedule      │ JWT  │                                            │
-│  job board        │      │  ┌──────────────┐  ┌────────────────────┐   │
-└───────────────────┘      │  │Reply agent   │  │Screening queue     │   │
-                           │  │(background   │  │worker (in-process) │   │
-┌───────────────────┐      │  │ loop + IMAP)  │  └────────────────────┘   │
-│  HR console       │◀────▶│  │· chat sync   │  ┌────────────────────┐   │
-│  dashboard/chat   │      │  │· auto-reply  │  │CV extraction       │   │
-│  screening queue  │      │  │· reminders   │  │· fast path (text)  │   │
-│  talent pool      │      │  │· reschedule  │  │· deepseek-ocr      │   │
-│  settings/audit   │      │  └──────────────┘  │· profile cache     │   │
-└───────────────────┘      │                     └────────────────────┘   │
-                           └──────────────────▲──────────────────────────┘
-                                              │ localhost only
-                                    ┌─────────┴──────────┐
-                                    │   Ollama (11434)    │
-                                    │ qwen3:latest (8B)   │
-                                    │ qwen3:1.7b email    │
-                                    │ deepseek-ocr        │
-                                    │ all-minilm (embed)  │
-                                    └─────────────────────┘
-```
+<p align="center">
+  <img src="docs/architecture.png" alt="HR OS architecture: clients, FastAPI backend, Gmail, PostgreSQL and local Ollama models" width="100%">
+</p>
+
+The public site and the HR console both talk to the FastAPI backend over REST
+with JWT. The reply agent and the screening worker run inside the same process.
+Mail goes through Gmail, data lives in PostgreSQL with pgvector, and every AI
+call goes to Ollama on localhost.
 
 ## Tech stack
 
