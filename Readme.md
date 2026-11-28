@@ -1,44 +1,45 @@
-# HR OS — AI-Native Recruitment Operating System
+# HR OS: an AI-native recruitment system
 
 <p align="center">
-  <img src="HROS Banner.png" alt="HR OS — AI-native recruitment workflow" width="100%">
+  <img src="HROS Banner.png" alt="HR OS, an AI-native recruitment workflow" width="100%">
 </p>
 
-> End-to-end hiring platform where a local, private AI stack runs the busywork:
-> it reads every CV, screens candidates against your job requirements, runs the
-> email conversation, sends reminders, and auto-invites your talent pool — while
-> humans stay in control of every final decision.
+> A hiring platform where a local, private AI stack handles the busywork. It
+> reads every CV, screens candidates against your job requirements, runs the
+> email conversation, sends reminders and invites your talent pool. People make
+> every final decision.
 
-Built with **FastAPI + PostgreSQL** on the backend, **Next.js + TypeScript** on
-the frontend, and **Ollama** running **Qwen3** models locally — no cloud AI
-calls, no candidate data leaving your machine.
+It is built with FastAPI and PostgreSQL on the backend, Next.js and TypeScript
+on the frontend, and Qwen3 models running locally through Ollama. There are no
+cloud AI calls, and no candidate data leaves your machine.
 
 ---
 
 ## Highlights
 
-- **AI CV reading with OCR** — native text layers are parsed instantly (fast
-  path); scanned/image-only PDFs are OCR'd on-device with `deepseek-ocr`
-  (page-by-page for reliable output) and then structured into a profile.
-- **LangGraph screening pipeline** — a 7-node reasoning graph scores each CV
-  against job requirements: requirement extraction, evidence verification,
+- AI CV reading with OCR: PDFs with a native text layer are parsed instantly.
+  Scanned or image-only PDFs are OCR'd on the device with `deepseek-ocr`, page
+  by page, and then structured into a profile.
+- LangGraph screening pipeline: a 7-node graph scores each CV against the job
+  requirements. The nodes cover requirement extraction, evidence verification,
   matching, uncertainty detection, recommendation and validation. Ambiguous
   results can trigger an optional second-pass model.
-- **Self-running reply agent** — watches your inbox (IMAP), logs candidate
-  replies into the dashboard chat, drafts and sends replies exactly **once per
-  message**, sends reminders the day before interviews, re-invites candidates
-  who miss an interview, and cancels the remaining pipeline once someone is
+- Self-running reply agent: it watches your inbox over IMAP, logs candidate
+  replies in the dashboard chat, and drafts and sends each reply exactly once
+  per message. It sends reminders the day before interviews, re-invites
+  candidates who miss one, and cancels the rest of the pipeline once someone is
   selected.
-- **Human-in-the-loop interviews** — candidates can request a **remote**
-  interview or propose a **specific new date/time** via email; the machine
-  parses their message (natural-language date/time, timezone-aware) and HR
-  reviews and accepts/declines from the dashboard. No autopilot on decisions.
-- **Talent pool automation** — when a job is published, matching saved
-  candidates are automatically emailed a **14-day invite link**.
-- **Public careers site** — job board, invite-gated application form, status
-  tracking by token, and a **public interview reschedule** page.
-- **Complete HR console** — KPIs, ranked candidate shortlists, screening queue
-  with retries, chat inbox, audit log, soft-delete/recover, user management.
+- Human-in-the-loop interviews: candidates can request a remote interview or
+  propose a specific new date and time by email. The system parses the message
+  (natural-language date and time, timezone-aware), and HR accepts or declines
+  from the dashboard. Decisions are never automatic.
+- Talent pool automation: when a job is published, matching saved candidates
+  automatically get an email with a 14-day invite link.
+- Public careers site: a job board, an invite-gated application form, status
+  tracking by token and a public interview reschedule page.
+- HR console: KPIs, ranked candidate shortlists, a screening queue with
+  retries, a chat inbox, an audit log, soft delete and recovery, and user
+  management.
 
 ---
 
@@ -75,7 +76,7 @@ calls, no candidate data leaving your machine.
                                     └─────────────────────┘
 ```
 
-## Tech Stack
+## Tech stack
 
 | Area               | Technology                                                          |
 | ------------------ | ------------------------------------------------------------------- |
@@ -83,14 +84,14 @@ calls, no candidate data leaving your machine.
 | Backend            | FastAPI · SQLAlchemy 2 · Alembic · pydantic-settings · psycopg      |
 | Document parsing   | PyMuPDF (text layer + page rendering) · python-docx                 |
 | AI pipeline        | Ollama · Qwen3-8B (screening/parsing) · Qwen3-1.7B (email)          |
-| OCR                | `deepseek-ocr` — sequential, DPI-limited, warm on startup           |
+| OCR                | `deepseek-ocr`, sequential, DPI-limited, warm on startup            |
 | Orchestration      | LangGraph (screening / email / job-assistant graphs)                |
 | Database           | PostgreSQL 16 + pgvector                                            |
 | Email              | SMTP (Gmail app password) + IMAP (inbound reply agent)              |
 | Auth               | JWT · RBAC (ADMIN / HR / INTERVIEWER)                               |
-| Tests              | pytest (38 tests) — extraction, OCR helpers, slot parser, AI client |
+| Tests              | pytest (38 tests) covering extraction, OCR helpers, slot parser, AI client |
 
-## Repository Layout
+## Repository layout
 
 ```
 HR OS
@@ -110,7 +111,7 @@ HR OS
 └── docs/                      architecture, API routes, planning notes
 ```
 
-## Quick Start
+## Quick start
 
 ### 1. Database
 
@@ -119,7 +120,8 @@ cp .env.example .env   # edit: DB password, SMTP/IMAP, JWT secret, etc.
 docker compose -f docker/docker-compose.yml --env-file .env up -d
 ```
 
-Postgres + pgvector on port `5432` (user `hr`, password `1234`, db `hr_recruitment`).
+This starts Postgres with pgvector on port `5432` (user `hr`, password `1234`,
+db `hr_recruitment`).
 
 ### 2. Ollama models
 
@@ -147,7 +149,7 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 The reply-agent scheduler and the screening-queue worker start automatically
-inside the FastAPI process — no separate worker commands.
+inside the FastAPI process, so you don't need separate worker commands.
 
 ### 4. Frontend
 
@@ -159,47 +161,47 @@ npm run dev                         # http://localhost:3001
 
 ### 5. Log in
 
-Open http://localhost:3001 → sign in with the seeded account
+Open http://localhost:3001 and sign in with the seeded account
 (`admin@hros.com` / `admin12345`). Langfuse runs at http://localhost:3000.
 
-## How the AI Pipeline Works
+## How the AI pipeline works
 
-**CV extraction** reads the file once, from whichever comes first:
+CV extraction reads each file once, using the first path that applies:
 
 | Path    | When                                   | How                                                        |
 | ------- | -------------------------------------- | ---------------------------------------------------------- |
-| Fast    | PDF/DOCX/TXT with a native text layer  | direct extraction, no AI call — milliseconds                 |
-| OCR     | scanned / image-only PDFs              | pages rendered (max 5, DPI 150) and OCR'd **one at a time** with `deepseek-ocr`, then marker-cleaned   |
+| Fast    | PDF/DOCX/TXT with a native text layer  | direct extraction with no AI call, so it takes milliseconds |
+| OCR     | scanned / image-only PDFs              | pages rendered (max 5, DPI 150) and OCR'd one at a time with `deepseek-ocr`, then marker-cleaned   |
 | Cache   | same file re-uploaded (SHA-256)        | stored profile returned instantly                          |
 
-Results are validated, and unmatched information (or missing fields) is
-surfaced to HR rather than silently guessed.
+Results are validated, and unmatched information or missing fields go to HR
+instead of being silently guessed.
 
-**Screening** runs a LangGraph of 7 sequential nodes — requirements, evidence
-verification, matching, uncertainty, recommendation, validation — returning a
-**score (0–100)**, per-requirement evidence (`MATCH`/`PARTIAL`/`MISSING`/
-`UNCLEAR`) and an automatic shortlist or rejection (thresholds 40/20 are
-configurable). Ambiguous runs may trigger a bounded legacy fallback so every CV
-gets a result even while Ollama is cold.
+Screening runs a LangGraph of 7 sequential nodes: requirements, evidence
+verification, matching, uncertainty, recommendation and validation. It returns
+a score (0-100), per-requirement evidence (`MATCH`/`PARTIAL`/`MISSING`/
+`UNCLEAR`) and an automatic shortlist or rejection, with configurable
+thresholds of 40 and 20. Ambiguous runs may trigger a bounded legacy fallback,
+so every CV gets a result even while Ollama is cold.
 
-**The reply agent** reads candidate emails (IMAP, last 30 days, filtered to
-known candidates/recent outbound subjects), stores them in dashboard chat,
-answers each message at most once, reminds before interviews, re-invites after
-missed ones (15 min grace), and parses candidate-proposed **new interview
-slots** (`NEW_SLOT`) or **remote-interview** requests — these need HR approval
-from the dashboard, never auto-accepted.
+The reply agent reads candidate emails over IMAP (last 30 days, filtered to
+known candidates and recent outbound subjects) and stores them in the dashboard
+chat. It answers each message at most once, reminds candidates before
+interviews, and re-invites them after a missed one (15 min grace). It also
+parses candidate-proposed new interview slots (`NEW_SLOT`) and remote-interview
+requests. These need HR approval from the dashboard and are never auto-accepted.
 
-## Environment Variables
+## Environment variables
 
-One file for the whole project: `.env` at the repository root (see `.env.example`).
-It feeds the Postgres/Langfuse stack via `docker-compose`, the FastAPI backend via
-`apps/backend/app/core/config.py`, and `NEXT_PUBLIC_API_URL` to the frontend.
-Key ones:
+There is one file for the whole project: `.env` at the repository root (see
+`.env.example`). It feeds the Postgres/Langfuse stack through `docker-compose`,
+the FastAPI backend through `apps/backend/app/core/config.py`, and
+`NEXT_PUBLIC_API_URL` to the frontend. The key ones:
 
 | Variable | Description |
 | --- | --- |
 | `DATABASE_URL` | SQLAlchemy Postgres URL |
-| `JWT_SECRET` | long random secret — change in production |
+| `JWT_SECRET` | long random secret, change it in production |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | AI runtime + screening/general model |
 | `EMAIL_MODEL` | tiny model for email drafting (`qwen3:1.7b`) |
 | `OLLAMA_OCR_MODEL` / `OCR_MAX_PAGES` / `OCR_DPI` | scanned-CV OCR settings |
@@ -211,19 +213,20 @@ Key ones:
 | `COMPANY_NAME` / `HR_NAME` / `COMPANY_LOCATION` | email identity (also in Settings UI) |
 | `NEXT_PUBLIC_API_URL` | frontend → backend base URL (Next.js reads it from `.env` at build time) |
 
-## Email Setup (Gmail)
+## Email setup (Gmail)
 
-1. Enable 2FA on the Gmail account, then create an **App Password**
+1. Enable 2FA on the Gmail account, then create an app password
    (Google Account → Security → App passwords).
-2. Enable **IMAP** in Gmail settings (Forwarding and POP/IMAP → Enable IMAP).
-3. Set `SMTP_USER`, `SMTP_PASSWORD`, `IMAP_USER`, `IMAP_PASSWORD` to that
-   account + app password; `EMAIL_ENABLED=true`, `IMAP_ENABLED=true`.
+2. Enable IMAP in Gmail settings (Forwarding and POP/IMAP → Enable IMAP).
+3. Set `SMTP_USER`, `SMTP_PASSWORD`, `IMAP_USER` and `IMAP_PASSWORD` to that
+   account and app password, then set `EMAIL_ENABLED=true` and
+   `IMAP_ENABLED=true`.
 
 The agent only looks at recent mail (last 30 days) addressed to `IMAP_USER`
-and filters by known candidates / recent outbound subjects — personal mail is
-ignored.
+and filters by known candidates and recent outbound subjects, so personal mail
+is ignored.
 
-## Candidate Flows
+## Candidate flows
 
 | URL | Purpose |
 | --- | --- |
@@ -234,15 +237,15 @@ ignored.
 | `/reschedule/[token]` | Reschedule / request a remote interview |
 
 When HR schedules an interview, the invite email carries a reschedule link.
-Candidates can pick a new slot themselves or request a **remote** meeting or a
-**new date/time** — all surfaced in dashboard chat for HR review, then
-accepted/declined with one click.
+Candidates can pick a new slot themselves, or request a remote meeting or a new
+date and time. Everything appears in the dashboard chat, where HR accepts or
+declines with one click.
 
-## Health & Docs
+## Health and docs
 
-- `GET /health` — API status
-- `GET /health/db` — database connectivity
-- `GET /docs` — interactive Swagger API documentation
+- `GET /health`: API status
+- `GET /health/db`: database connectivity
+- `GET /docs`: interactive Swagger API documentation
 
 ## Testing
 
@@ -251,11 +254,11 @@ cd apps/backend
 python -m pytest            # 38 tests, ~1s, fully offline (AI is mocked)
 ```
 
-Covers CV text extraction & OCR fallback, profile parsing fallbacks, cache
-behaviour, OCR marker cleanup, slot-parser intent/date/time cases (Karachi→UTC)
-and the AI-client payloads.
+The tests cover CV text extraction and the OCR fallback, profile parsing
+fallbacks, cache behaviour, OCR marker cleanup, slot-parser cases for intent,
+date and time (Karachi to UTC), and the AI client payloads.
 
-Lint / typecheck:
+Lint and typecheck:
 
 ```bash
 # frontend
@@ -268,9 +271,9 @@ python -c "import app.main"
 
 ## Troubleshooting
 
-- **DB connection refused** — `docker compose up -d`, wait a few seconds, then `alembic upgrade head`.
-- **Ollama errors / empty AI output** — confirm `ollama serve` is up and every model in `.env` is in `ollama list`.
-- **Emails not sending** — must be an **app password** (not the normal password), 2FA on, `EMAIL_ENABLED=true`.
-- **No inbound messages in chat** — IMAP enabled, `IMAP_FOLDER=INBOX`, replies within the last 30 days.
-- **Scanned CVs return nothing** — `deepseek-ocr` must be pulled; OCR is limited to `OCR_MAX_PAGES` pages.
-- **Candidate links mention localhost** — set `PUBLIC_BASE_URL` to the real public origin.
+- DB connection refused: run `docker compose up -d`, wait a few seconds, then `alembic upgrade head`.
+- Ollama errors or empty AI output: confirm `ollama serve` is up and every model in `.env` appears in `ollama list`.
+- Emails not sending: use an app password (not the normal password), with 2FA on and `EMAIL_ENABLED=true`.
+- No inbound messages in chat: IMAP must be enabled, `IMAP_FOLDER=INBOX`, and replies must be within the last 30 days.
+- Scanned CVs return nothing: `deepseek-ocr` must be pulled, and OCR is limited to `OCR_MAX_PAGES` pages.
+- Candidate links mention localhost: set `PUBLIC_BASE_URL` to the real public origin.
