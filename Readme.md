@@ -21,9 +21,9 @@ cloud AI calls, and no candidate data leaves your machine.
   Scanned or image-only PDFs are OCR'd on the device with `deepseek-ocr`, page
   by page, and then structured into a profile.
 - LangGraph screening pipeline: a 7-node graph scores each CV against the job
-  requirements. The nodes cover requirement extraction, evidence verification,
-  matching, uncertainty detection, recommendation and validation. Ambiguous
-  results can trigger an optional second-pass model.
+  requirements: extraction, validation, requirements, matching, evidence,
+  uncertainty and recommendation. Ambiguous results can trigger an optional
+  second-pass model.
 - Self-running reply agent: it watches your inbox over IMAP, logs candidate
   replies in the dashboard chat, and drafts and sends each reply exactly once
   per message. It sends reminders the day before interviews, re-invites
@@ -67,7 +67,7 @@ call goes to Ollama on localhost.
 | Database           | PostgreSQL 16 + pgvector                                            |
 | Email              | SMTP (Gmail app password) + IMAP (inbound reply agent)              |
 | Auth               | JWT · RBAC (ADMIN / HR / INTERVIEWER)                               |
-| Tests              | pytest (38 tests) covering extraction, OCR helpers, slot parser, AI client |
+| Tests              | pytest (offline, AI mocked)                                         |
 
 ## Repository layout
 
@@ -94,7 +94,7 @@ HR OS
 ### 1. Database
 
 ```bash
-cp .env.example .env   # edit: DB password, SMTP/IMAP, JWT secret, etc.
+cp .env.example .env   # the single env file for the whole project; edit DB password, SMTP/IMAP, JWT secret, etc.
 docker compose -f docker/docker-compose.yml --env-file .env up -d
 ```
 
@@ -119,7 +119,6 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate   | Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env           # already done above — everything lives at the repo root
 alembic upgrade head                 # apply migrations
 python -m app.scripts.seed_users     # admin@hros.com / admin12345
 
@@ -140,7 +139,8 @@ npm run dev                         # http://localhost:3001
 ### 5. Log in
 
 Open http://localhost:3001 and sign in with the seeded account
-(`admin@hros.com` / `admin12345`). Langfuse runs at http://localhost:3000.
+(`admin@hros.com` / `admin12345`). Langfuse (LLM tracing), started by the same
+compose file, runs at http://localhost:3000.
 
 ## How the AI pipeline works
 
@@ -155,8 +155,8 @@ CV extraction reads each file once, using the first path that applies:
 Results are validated, and unmatched information or missing fields go to HR
 instead of being silently guessed.
 
-Screening runs a LangGraph of 7 sequential nodes: requirements, evidence
-verification, matching, uncertainty, recommendation and validation. It returns
+Screening runs a LangGraph of 7 nodes: extraction, validation, requirements,
+matching, evidence, uncertainty and recommendation. It returns
 a score (0-100), per-requirement evidence (`MATCH`/`PARTIAL`/`MISSING`/
 `UNCLEAR`) and an automatic shortlist or rejection, with configurable
 thresholds of 40 and 20. Ambiguous runs may trigger a bounded legacy fallback,
@@ -229,7 +229,7 @@ declines with one click.
 
 ```bash
 cd apps/backend
-python -m pytest            # 38 tests, ~1s, fully offline (AI is mocked)
+python -m pytest            # fully offline (AI is mocked)
 ```
 
 The tests cover CV text extraction and the OCR fallback, profile parsing
